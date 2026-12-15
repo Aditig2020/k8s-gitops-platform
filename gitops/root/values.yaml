@@ -1,0 +1,32 @@
+# The root "app of apps". scripts/bootstrap.sh fills repo URLs and image registries in from your
+# git remote, so nothing here is tied to one GitHub username.
+repoURL: https://github.com/example/k8s-gitops-platform.git
+targetRevision: main
+
+# Which folder under gitops/envs/ to use: local (kind on a laptop) or prod (k3s on Oracle Cloud).
+env: local
+
+saveaahar:
+  repoURL: https://github.com/example/saveaahar.git
+  targetRevision: main
+  chartPath: deploy/helm/saveaahar
+  imageRegistry: ghcr.io/example
+
+incidentAssistant:
+  enabled: true
+  repoURL: https://github.com/example/ai-incident-assistant.git
+  targetRevision: main
+  imageRepository: ghcr.io/example/ai-incident-assistant
+
+# Optional platform pieces. prod turns them on in scripts/bootstrap.sh.
+sealedSecrets: { enabled: false }
+certManager: { enabled: false }
+logs: { enabled: false }   # Loki + Grafana Alloy
+
+versions:
+  kubePrometheusStack: 96.2.1
+  argoRollouts: 2.44.1
+  sealedSecrets: 2.22.0
+  certManager: v1.21.3
+  loki: 6.55.0   # last grafana/loki release; later ones move to grafana-community
+  alloy: 1.17.0

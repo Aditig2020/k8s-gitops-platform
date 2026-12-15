@@ -1,0 +1,72 @@
+name: ci
+# Checks every change to the platform before Argo CD sees it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: YAML and shell
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet yamllint==1.37.1 && yamllint -c .yamllint.yaml .
+      - run: shellcheck scripts/*.sh
+
+  gitops:
+    name: Render and validate what Argo CD will apply
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The SaveAahar chart lives in the app repo; check each environment's values against it.
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/saveaahar
+          path: saveaahar
+      - uses: azure/setup-helm@v4
+      - name: Render
+        run: |
+          mkdir -p out
+          for env in local prod; do
+            on=$([ "$env" = prod ] && echo true || echo false)
+            args=(--set env=$env --set sealedSecrets.enabled=$on --set certManager.enabled=$on --set logs.enabled=$on)
+            helm lint gitops/root "${args[@]}"
+            helm template root gitops/root -n argocd "${args[@]}" > "out/root-$env.yaml"
+            # A placeholder host is fine for rendering; the real one is set before going live.
+            sed 's/APP_HOST/saveaahar.example.org/g' "gitops/envs/$env/saveaahar.yaml" > "out/values-$env.yaml"
+            helm template saveaahar saveaahar/deploy/helm/saveaahar -n saveaahar \
+              -f "out/values-$env.yaml" --set image.registry=ghcr.io/example > "out/saveaahar-$env.yaml"
+          done
+          cp gitops/platform/cluster-issuers/*.yaml out/
+      - name: kubeconform (with CRD schemas for Argo CD, Argo Rollouts, Prometheus Operator, cert-manager)
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          ./kubeconform -strict -summary -kubernetes-version 1.31.0 \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            out/*.yaml
+      - name: Prod must use a real address before going live
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if grep -q APP_HOST gitops/envs/prod/saveaahar.yaml; then
+            echo "::notice::gitops/envs/prod/saveaahar.yaml still has the APP_HOST placeholder (fine until you go live)."
+          fi
+
+  terraform:
+    name: Terraform (Oracle Cloud)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/oracle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate

@@ -1,0 +1,46 @@
+# Shared by every environment; gitops/envs/<env>/kube-prometheus-stack.yaml adds to it.
+fullnameOverride: kps
+
+kube-state-metrics:
+  fullnameOverride: kps-kube-state-metrics
+prometheus-node-exporter:
+  fullnameOverride: kps-node-exporter
+
+prometheus:
+  prometheusSpec:
+    # Pick up ServiceMonitors and rules from every namespace, not only this release's.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+
+grafana:
+  fullnameOverride: kps-grafana
+  # Admin password is generated into the kps-grafana Secret. Read it with: make grafana-password
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: ALL
+
+alertmanager:
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: "null"
+      group_by: [alertname, namespace]
+      group_wait: 30s
+      group_interval: 2m
+      repeat_interval: 4h
+      routes:
+        # Only SaveAahar's alerts go to the incident assistant.
+        - receiver: incident-assistant
+          matchers: ['app="saveaahar"']
+    receivers:
+      - name: "null"
+      - name: incident-assistant
+        webhook_configs:
+          - url: http://incident-assistant.incident-assistant.svc:8000/alertmanager
+            send_resolved: true
+            max_alerts: 20

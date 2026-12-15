@@ -1,0 +1,8 @@
+# Terraform state and inputs can hold IDs and keys; keep them on your machine.
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/terraform.tfvars
+infra/**/.terraform.lock.hcl
+out/
+saveaahar/

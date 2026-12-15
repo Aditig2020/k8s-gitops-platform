@@ -1,0 +1,19 @@
+# k3s runs the control plane inside one process, so these separate targets do not exist.
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+prometheus:
+  prometheusSpec:
+    retention: 15d
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: { requests: { storage: 10Gi } }
+grafana:
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      url: http://loki.logs.svc.cluster.local:3100
+      access: proxy

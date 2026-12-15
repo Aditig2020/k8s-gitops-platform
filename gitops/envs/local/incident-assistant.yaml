@@ -1,0 +1,5 @@
+watchNamespaces: [saveaahar]
+extraContextUrls: http://saveaahar-api.saveaahar.svc:8080/version
+ollama:
+  # Ollama running on your Mac, reached from inside kind through Docker Desktop.
+  url: http://host.docker.internal:11434

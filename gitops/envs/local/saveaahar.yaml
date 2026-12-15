@@ -1,0 +1,14 @@
+# SaveAahar on a laptop (kind). Images come from GHCR, so make the packages public once (see docs).
+image:
+  tag: "main"
+  pullPolicy: Always
+config:
+  appBaseUrl: http://localhost:8081
+api:
+  autoscaling: { enabled: false }   # kind has no metrics-server
+  replicas: 2
+web: { replicas: 1 }
+migrations:
+  seedDemoData: true                # demo accounts, password: password123
+traffic:
+  enabled: true                     # steady load so canary analysis and alerts have data

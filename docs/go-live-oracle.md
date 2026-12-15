@@ -1,0 +1,91 @@
+# Go live on Oracle Cloud (free)
+
+This puts SaveAahar on the internet at `https://saveaahar.<your-ip>.sslip.io`, with a real HTTPS
+certificate, on one Arm server from Oracle's Always Free tier.
+
+**Know before you start**
+
+- Oracle asks for a card when you sign up, to check you are a real person. Always Free resources are not
+  charged. Stay on the free tier (don't upgrade to Pay As You Go) unless you want to pay for extras.
+- Since June 2026 the Always Free Arm allowance is **2 cores and 12 GB of memory** in total. The
+  Terraform here refuses larger sizes so you can't go over by mistake.
+- Your home region is permanent and Always Free servers must be in it. Mumbai (`ap-mumbai-1`) or
+  Hyderabad (`ap-hyderabad-1`) are closest to you.
+- Arm capacity is sometimes short. If `terraform apply` says "Out of host capacity", try another
+  availability domain or try again later.
+- Oracle can reclaim an Always Free server that sits almost idle for a week. A busy cluster usually stays
+  above that line; check the server's CPU graph in the console now and then.
+- sslip.io turns the IP inside the name into the address, so no domain is needed. If you buy a domain
+  later, point it at the server and change `APP_HOST`.
+
+## 1. Account and API key (in the Oracle console)
+
+1. Sign up at oracle.com/cloud/free and pick your home region.
+2. Top right: **Profile > My profile > API keys > Add API key > Generate API key pair**. Download the
+   private key, then click **Add**.
+3. Oracle shows a "Configuration file preview". Save it as `~/.oci/config` on your Mac and set
+   `key_file=` to where you saved the private key. Then run `chmod 600 ~/.oci/config ~/.oci/*.pem`.
+4. Check it works: `oci iam region list` prints a list of regions.
+
+These keys stay on your Mac. Never commit them or paste them anywhere.
+
+## 2. Create the server
+
+```bash
+ssh-keygen -t ed25519            # only if you don't have ~/.ssh/id_ed25519 yet
+cd infra/oracle
+cp terraform.tfvars.example terraform.tfvars
+# Fill in tenancy_ocid (Profile > Tenancy), region, and admin_cidr = your IP followed by /32
+curl -s https://checkip.amazonaws.com
+terraform init
+terraform apply                   # read the plan, then type yes
+```
+
+Terraform prints `public_ip`, `app_host`, `ssh` and `kube_tunnel`. k3s installs itself on first boot,
+which takes about three minutes.
+
+## 3. Reach the cluster
+
+The Kubernetes API is not open to the internet. You reach it through SSH:
+
+```bash
+scp ubuntu@PUBLIC_IP:.kube/config ~/.kube/saveaahar-prod
+export KUBECONFIG=~/.kube/saveaahar-prod
+ssh -N -L 6443:127.0.0.1:6443 ubuntu@PUBLIC_IP     # leave this running in its own terminal
+kubectl get nodes                                  # in another terminal: one node, Ready
+```
+
+## 4. Give the app its address
+
+In `gitops/envs/prod/saveaahar.yaml`, replace each `APP_HOST` with the `app_host` value Terraform printed,
+then commit and push.
+
+## 5. Install the platform
+
+```bash
+make up-prod
+make status          # wait until every application is Synced and Healthy (5 to 10 minutes)
+```
+
+The certificate arrives a minute or two after the app is up. Then open `https://APP_HOST`.
+
+## 6. Your admin account
+
+The live site has no demo accounts. Create your own admin (you type the password at a hidden prompt):
+
+```bash
+make admin EMAIL=you@example.com NAME="Your Name"
+```
+
+## 7. Releases from now on
+
+Every push to `main` in the SaveAahar repo builds signed images. If you added the `GITOPS_REPO_TOKEN`
+secret to the SaveAahar repo (see its README), the release workflow also opens a pull request here with
+the new tag. Merge it and the canary starts. Without the token, change `image.tag` in
+`gitops/envs/prod/saveaahar.yaml` yourself.
+
+## Remove everything
+
+```bash
+cd infra/oracle && terraform destroy
+```

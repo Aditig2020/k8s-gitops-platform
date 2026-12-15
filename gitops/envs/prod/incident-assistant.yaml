@@ -1,0 +1,6 @@
+watchNamespaces: [saveaahar]
+extraContextUrls: http://saveaahar-api.saveaahar.svc:8080/version
+ollama:
+  # Empty means no model on the server: the assistant explains alerts with its built-in rules.
+  # Point this at an Ollama service if you add one later.
+  url: ""

@@ -1,0 +1,17 @@
+#cloud-config
+# Runs once on first boot: opens the web ports in the OS firewall and installs k3s.
+package_update: true
+packages: [curl, iptables-persistent]
+runcmd:
+  # Oracle's Ubuntu images block everything but SSH in iptables, on top of the cloud firewall.
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+  # That image also rejects forwarded traffic, which would break traffic between pods.
+  - iptables -D FORWARD -j REJECT --reject-with icmp-host-prohibited || true
+  - netfilter-persistent save
+  # k3s ships Traefik (ingress), a local-path storage class and metrics-server.
+  - curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=${k3s_channel} sh -s - --write-kubeconfig-mode 600
+  - mkdir -p /home/ubuntu/.kube
+  - cp /etc/rancher/k3s/k3s.yaml /home/ubuntu/.kube/config
+  - chown -R ubuntu:ubuntu /home/ubuntu/.kube
+  - chmod 600 /home/ubuntu/.kube/config

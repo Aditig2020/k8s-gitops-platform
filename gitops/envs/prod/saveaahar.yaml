@@ -1,0 +1,31 @@
+# SaveAahar live on k3s (Oracle Cloud Always Free). The saveaahar release workflow opens a
+# pull request that changes image.tag below; merging it releases that version as a canary.
+image:
+  tag: "main"
+# Replace APP_HOST in three places with your address, e.g. saveaahar.140-238-10-20.sslip.io
+# (your server's public IP with dashes), or your own domain later.
+config:
+  appBaseUrl: https://APP_HOST
+api:
+  autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4 }
+secrets:
+  existingSecret: saveaahar-secrets        # made by scripts/bootstrap.sh (or a SealedSecret, see docs/secrets.md)
+  notificationsSecret: saveaahar-notify    # optional: email/Telegram/push keys, see docs/secrets.md
+migrations:
+  seedDemoData: false
+storage:
+  driver: local
+  persistence: { size: 5Gi }
+postgres:
+  storage: 10Gi
+ingress:
+  enabled: true
+  className: traefik
+  host: APP_HOST
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  tls:
+    - hosts: [APP_HOST]
+      secretName: saveaahar-tls
+traffic:
+  enabled: false

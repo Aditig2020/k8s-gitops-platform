@@ -1,0 +1,67 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: saveaahar
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  # The app team owns the chart (in the saveaahar repo); the platform owns each environment's values (here).
+  sources:
+    - repoURL: {{ .Values.saveaahar.repoURL }}
+      targetRevision: {{ .Values.saveaahar.targetRevision }}
+      path: {{ .Values.saveaahar.chartPath }}
+      helm:
+        valueFiles:
+          # The saveaahar release workflow opens a pull request that bumps image.tag in this file.
+          - $values/gitops/envs/{{ .Values.env }}/saveaahar.yaml
+        valuesObject:
+          image:
+            registry: {{ .Values.saveaahar.imageRegistry }}
+    - repoURL: {{ .Values.repoURL }}
+      targetRevision: {{ .Values.targetRevision }}
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: saveaahar
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]
+    retry:
+      limit: 5
+      backoff: { duration: 10s, factor: 2, maxDuration: 3m }
+{{- if .Values.incidentAssistant.enabled }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: incident-assistant
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  sources:
+    - repoURL: {{ .Values.incidentAssistant.repoURL }}
+      targetRevision: {{ .Values.incidentAssistant.targetRevision }}
+      path: charts/incident-assistant
+      helm:
+        valueFiles:
+          - values-local.yaml   # image tag, bumped by the assistant's own release workflow
+          - $values/gitops/envs/{{ .Values.env }}/incident-assistant.yaml
+        valuesObject:
+          image:
+            repository: {{ .Values.incidentAssistant.imageRepository }}
+    - repoURL: {{ .Values.repoURL }}
+      targetRevision: {{ .Values.targetRevision }}
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: incident-assistant
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]
+{{- end }}

@@ -1,0 +1,8 @@
+# kind does not expose these control-plane endpoints, so scraping them only makes noise.
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+prometheus:
+  prometheusSpec:
+    retention: 2d
