@@ -28,7 +28,7 @@ once, after its first release has run:
 ## 3. Start it
 
 ```bash
-git clone https://github.com/OWNER/k8s-gitops-platform.git
+git clone https://github.com/Aditig2020/k8s-gitops-platform.git
 cd k8s-gitops-platform
 make up
 make status   # repeat until every application shows Synced and Healthy

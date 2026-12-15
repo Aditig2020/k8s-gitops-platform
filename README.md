@@ -1,9 +1,9 @@
 # k8s-gitops-platform
 
 A small Kubernetes platform run entirely from Git. Argo CD installs everything in this repo and keeps
-the cluster matching it. It runs **[SaveAahar](https://github.com/OWNER/saveaahar)**, a food rescue app,
+the cluster matching it. It runs **[SaveAahar](https://github.com/Aditig2020/saveaahar)**, a food rescue app,
 with canary releases that roll back by themselves when the new version is unhealthy, SLO alerts, logs,
-and an **[AI incident assistant](https://github.com/OWNER/ai-incident-assistant)** that explains each alert.
+and an **[AI incident assistant](https://github.com/Aditig2020/ai-incident-assistant)** that explains each alert.
 
 The same repo runs two ways:
 
