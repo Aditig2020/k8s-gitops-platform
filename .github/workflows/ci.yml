@@ -39,9 +39,10 @@ jobs:
             helm lint gitops/root "${args[@]}"
             helm template root gitops/root -n argocd "${args[@]}" > "out/root-$env.yaml"
             # A placeholder host is fine for rendering; the real one is set before going live.
-            sed 's/APP_HOST/saveaahar.example.org/g' "gitops/envs/$env/saveaahar.yaml" > "out/values-$env.yaml"
+            # Values go outside out/, which holds only manifests for kubeconform.
+            sed 's/APP_HOST/saveaahar.example.org/g' "gitops/envs/$env/saveaahar.yaml" > "$RUNNER_TEMP/values-$env.yaml"
             helm template saveaahar saveaahar/deploy/helm/saveaahar -n saveaahar \
-              -f "out/values-$env.yaml" --set image.registry=ghcr.io/example > "out/saveaahar-$env.yaml"
+              -f "$RUNNER_TEMP/values-$env.yaml" --set image.registry=ghcr.io/example > "out/saveaahar-$env.yaml"
           done
           cp gitops/platform/cluster-issuers/*.yaml out/
       - name: kubeconform (with CRD schemas for Argo CD, Argo Rollouts, Prometheus Operator, cert-manager)
