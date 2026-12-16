@@ -1,6 +1,11 @@
 locals {
   compartment = var.compartment_ocid != "" ? var.compartment_ocid : var.tenancy_ocid
   name        = "saveaahar"
+
+  # Oracle returns nothing (not an error) when the region isn't one your account uses, or the
+  # tenancy OCID is wrong. These lists are empty then, and the checks on the server below explain why.
+  ad_names  = try([for ad in data.oci_identity_availability_domains.ads.availability_domains : ad.name], [])
+  image_ids = try([for img in data.oci_core_images.ubuntu.images : img.id], [])
 }
 
 data "oci_identity_availability_domains" "ads" {
@@ -96,7 +101,7 @@ resource "oci_core_subnet" "public" {
 
 resource "oci_core_instance" "k3s" {
   compartment_id      = local.compartment
-  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.availability_domain_index].name
+  availability_domain = try(local.ad_names[var.availability_domain_index], "")
   display_name        = "${local.name}-k3s"
   shape               = "VM.Standard.A1.Flex"
 
@@ -107,7 +112,7 @@ resource "oci_core_instance" "k3s" {
 
   source_details {
     source_type             = "image"
-    source_id               = data.oci_core_images.ubuntu.images[0].id
+    source_id               = try(local.image_ids[0], "")
     boot_volume_size_in_gbs = var.boot_volume_gb
   }
 
@@ -125,5 +130,18 @@ resource "oci_core_instance" "k3s" {
   # A new image or first-boot script must not quietly rebuild the server and wipe its data.
   lifecycle {
     ignore_changes = [source_details[0].source_id, metadata["user_data"]]
+
+    precondition {
+      condition     = length(local.ad_names) > 0
+      error_message = "Oracle returned no availability domains. Set region in terraform.tfvars to your home region (Profile > Tenancy shows it) and check that tenancy_ocid starts with ocid1.tenancy."
+    }
+    precondition {
+      condition     = length(local.ad_names) > var.availability_domain_index
+      error_message = "availability_domain_index is higher than the number of availability domains in this region. Use 0."
+    }
+    precondition {
+      condition     = length(local.image_ids) > 0
+      error_message = "Oracle returned no Ubuntu 24.04 Arm image. Check that region in terraform.tfvars is your home region."
+    }
   }
 }

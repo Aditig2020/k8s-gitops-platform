@@ -1,6 +1,11 @@
 variable "tenancy_ocid" {
   description = "Your tenancy OCID (Profile menu > Tenancy). Also used as the compartment unless you set one."
   type        = string
+
+  validation {
+    condition     = startswith(var.tenancy_ocid, "ocid1.tenancy.") && !strcontains(var.tenancy_ocid, "replace-me")
+    error_message = "Use your tenancy OCID from Profile > Tenancy. It starts with ocid1.tenancy (not ocid1.user)."
+  }
 }
 
 variable "compartment_ocid" {
