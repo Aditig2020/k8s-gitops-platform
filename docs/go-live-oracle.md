@@ -18,6 +18,16 @@ certificate, on one Arm server from Oracle's Always Free tier.
 - sslip.io turns the IP inside the name into the address, so no domain is needed. If you buy a domain
   later, point it at the server and change `APP_HOST`.
 
+## 0. Before you start (on your Mac)
+
+1. Install the tools from step 1 of [setup-mac.md](setup-mac.md). For going live you need `terraform`,
+   `oci-cli`, `kubectl`, `helm` and `kubeseal`; Docker and kind are only for the laptop cluster.
+2. Make the three container images public, so the server can download them without a password:
+   GitHub profile > **Packages** > `saveaahar-api`, `saveaahar-web` and `ai-incident-assistant` >
+   **Package settings** > **Change visibility** > **Public**.
+3. Clone this repo and work inside it:
+   `git clone https://github.com/Aditig2020/k8s-gitops-platform.git && cd k8s-gitops-platform`
+
 ## 1. Account and API key (in the Oracle console)
 
 1. Sign up at oracle.com/cloud/free and pick your home region.
@@ -57,10 +67,24 @@ kubectl get nodes                                  # in another terminal: one no
 
 ## 4. Give the app its address
 
-In `gitops/envs/prod/saveaahar.yaml`, replace each `APP_HOST` with the `app_host` value Terraform printed,
-then commit and push.
+From the repo's top folder:
+
+```bash
+make set-host                                   # writes Terraform's app_host into gitops/envs/prod/saveaahar.yaml
+git commit -am "Set live address" && git push
+```
 
 ## 5. Install the platform
+
+Optional, for incident alerts on Telegram: type these first in the same terminal, with your bot's token and
+your chat id. They go straight into the cluster and are never saved in Git.
+
+```bash
+read -rs -p "Telegram bot token: " TELEGRAM_BOT_TOKEN; echo; export TELEGRAM_BOT_TOKEN
+export TELEGRAM_CHAT_ID=YOUR_CHAT_ID
+```
+
+Then:
 
 ```bash
 make up-prod

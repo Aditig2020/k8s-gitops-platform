@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
 .PHONY: help up up-prod down status argocd argocd-password grafana grafana-password prometheus \
-        app rollout break fix assistant admin logs lint
+        app rollout break fix assistant admin logs lint set-host
 
 NS ?= saveaahar
 API_POD = $$(kubectl -n $(NS) get pod -l app.kubernetes.io/name=saveaahar,app.kubernetes.io/component=api \
@@ -15,6 +15,12 @@ up: ## Laptop: create the kind cluster, install Argo CD and sync everything from
 
 up-prod: ## Server: install Argo CD on the cluster your kubectl points at (k3s on Oracle Cloud)
 	ENV=prod ./scripts/bootstrap.sh
+
+set-host: ## Server: after terraform apply, put the server's address into the prod config
+	@host="$$(terraform -chdir=infra/oracle output -raw app_host)"; \
+	  test -n "$$host" || { echo "No app_host yet. Run terraform apply in infra/oracle first."; exit 1; }; \
+	  f=gitops/envs/prod/saveaahar.yaml; sed "s/APP_HOST/$$host/g" "$$f" > "$$f.new" && mv "$$f.new" "$$f"; \
+	  echo "Address set to $$host. Now commit and push: git commit -am 'Set live address' && git push"
 
 down: ## Laptop: delete the local cluster
 	kind delete cluster --name gitops

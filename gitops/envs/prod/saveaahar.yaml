@@ -2,8 +2,8 @@
 # pull request that changes image.tag below; merging it releases that version as a canary.
 image:
   tag: "main"
-# Replace APP_HOST in three places with your address, e.g. saveaahar.140-238-10-20.sslip.io
-# (your server's public IP with dashes), or your own domain later.
+# The address below is filled in by `make set-host` from Terraform's app_host, for example
+# saveaahar.140-238-10-20.sslip.io (your server's public IP with dashes). Use your own domain later if you like.
 config:
   appBaseUrl: https://APP_HOST
 api:
