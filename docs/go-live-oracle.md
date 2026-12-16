@@ -51,6 +51,12 @@ terraform init
 terraform apply                   # read the plan, then type yes
 ```
 
+If it stops with **Out of host capacity**, Oracle has no free Arm server in your region right now. The network
+is already made, so only the server is left. From the repo's top folder, run `make server`: it retries every
+5 minutes until Oracle has room (leave the terminal open; it can take hours). If it still hasn't worked after
+a day, set `ocpus = 1` and `memory_gb = 6` in `terraform.tfvars`, which is easier to get, and raise them
+again later with another `terraform apply`.
+
 Terraform prints `public_ip`, `app_host`, `ssh` and `kube_tunnel`. k3s installs itself on first boot,
 which takes about three minutes.
 

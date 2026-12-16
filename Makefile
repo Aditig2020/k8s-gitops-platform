@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
 .PHONY: help up up-prod down status argocd argocd-password grafana grafana-password prometheus \
-        app rollout break fix assistant admin logs lint set-host
+        app rollout break fix assistant admin logs lint set-host server
 
 NS ?= saveaahar
 API_POD = $$(kubectl -n $(NS) get pod -l app.kubernetes.io/name=saveaahar,app.kubernetes.io/component=api \
@@ -15,6 +15,10 @@ up: ## Laptop: create the kind cluster, install Argo CD and sync everything from
 
 up-prod: ## Server: install Argo CD on the cluster your kubectl points at (k3s on Oracle Cloud)
 	ENV=prod ./scripts/bootstrap.sh
+
+server: ## Server: create the Oracle server, retrying every 5 minutes while Oracle is out of Arm capacity
+	@cd infra/oracle && until terraform apply -auto-approve; do \
+	  echo "Not created yet (often 'Out of host capacity'). Trying again in 5 minutes. Ctrl+C stops."; sleep 300; done
 
 set-host: ## Server: after terraform apply, put the server's address into the prod config
 	@host="$$(terraform -chdir=infra/oracle output -raw app_host)"; \
