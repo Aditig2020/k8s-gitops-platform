@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
 .PHONY: help up up-prod down status argocd argocd-password grafana grafana-password prometheus \
-        app rollout break fix assistant admin logs lint set-host server capacity why
+        app rollout break fix assistant admin logs lint set-host server capacity why why-app
 
 NS ?= saveaahar
 API_POD = $$(kubectl -n $(NS) get pod -l app.kubernetes.io/name=saveaahar,app.kubernetes.io/component=api \
@@ -39,6 +39,11 @@ status: ## Argo CD apps, SaveAahar pods and the API rollout
 
 why: ## Argo CD's own reason for each app, to see why one is stuck
 	kubectl -n argocd get applications -o custom-columns='NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,PROBLEM:.status.conditions[*].message,LAST SYNC:.status.operationState.message'
+
+why-app: ## SaveAahar only: each resource that didn't sync, its pods, and recent warnings
+	@kubectl -n argocd get application saveaahar -o jsonpath='{range .status.operationState.syncResult.resources[*]}{.status}{"  "}{.kind}/{.name}{"  "}{.message}{"\n"}{end}' | grep -v '^Synced' || true
+	kubectl -n $(NS) get pods
+	@kubectl -n $(NS) get events --field-selector type=Warning --sort-by=.lastTimestamp | tail -15
 
 argocd: ## Argo CD UI on http://localhost:8080 (user admin)
 	kubectl -n argocd port-forward svc/argocd-server 8080:80
