@@ -23,10 +23,11 @@ server: ## Server: create the Oracle server, retrying every 5 minutes while Orac
 	@cd infra/oracle && until terraform apply -auto-approve; do \
 	  echo "Not created yet (often 'Out of host capacity'). Trying again in 5 minutes. Ctrl+C stops."; sleep 300; done
 
-set-host: ## Server: after terraform apply, put the server's address into the prod config (also after a rebuild)
-	@host="$$(terraform -chdir=infra/oracle output -raw app_host)"; \
-	  test -n "$$host" || { echo "No app_host yet. Run terraform apply in infra/oracle first."; exit 1; }; \
-	  f=gitops/envs/prod/saveaahar.yaml; sed -E "s/APP_HOST|saveaahar\.[0-9-]+\.sslip\.io/$$host/g" "$$f" > "$$f.new" && mv "$$f.new" "$$f"; \
+set-host: ## Server: put the app's address into the prod config. HOST=name.duckdns.org for a fixed name, else Terraform's sslip.io name
+	@host="$(HOST)"; test -n "$$host" || host="$$(terraform -chdir=infra/oracle output -raw app_host)"; \
+	  test -n "$$host" || { echo "No app_host yet. Run terraform apply in infra/oracle first, or pass HOST=..."; exit 1; }; \
+	  f=gitops/envs/prod/saveaahar.yaml; cur="$$(sed -n 's/^  host: //p' "$$f")"; cur="$$(printf '%s' "$$cur" | sed 's/[.]/\\./g')"; \
+	  sed -E "s/APP_HOST|$$cur/$$host/g" "$$f" > "$$f.new" && mv "$$f.new" "$$f"; \
 	  echo "Address set to $$host. Now commit and push: git commit -am 'Set live address' && git push"
 
 down: ## Laptop: delete the local cluster

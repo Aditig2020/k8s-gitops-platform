@@ -15,8 +15,9 @@ certificate, on one Arm server from Oracle's Always Free tier.
   availability domain or try again later.
 - Oracle can reclaim an Always Free server that sits almost idle for a week. A busy cluster usually stays
   above that line; check the server's CPU graph in the console now and then.
-- sslip.io turns the IP inside the name into the address, so no domain is needed. If you buy a domain
-  later, point it at the server and change `APP_HOST`.
+- sslip.io turns the IP inside the name into the address, so no domain is needed, but the name changes
+  with the server. For a fixed free name, add one at duckdns.org pointing at the server's IP and run
+  `make set-host HOST=yourname.duckdns.org`. A domain you own works the same way.
 
 ## 0. Before you start (on your Mac)
 
@@ -86,9 +87,10 @@ Moving to the free server later:
 1. Run `make capacity` every day or two. When `VM.Standard.A1.Flex` shows AVAILABLE, set
    `shape = "VM.Standard.A1.Flex"` in `terraform.tfvars` and run `make server`. Terraform deletes the paid
    server and makes the free one. The app is offline until step 3 below is done.
-2. The new server has a new IP, so its address changes. Do steps 3 to 5 again: `make set-host` swaps the
-   old address for the new one, then commit, push and run `make up-prod` (with `LOGS=false` on 1 core).
-3. Anywhere you shared the old address, like the portfolio, needs the new one.
+2. The new server has a new IP. Sign in at duckdns.org and put the new IP on your name, so the address
+   stays the same. Then do steps 3 and 5 again: connect to the new cluster and run `make up-prod`
+   (with `LOGS=false` on 1 core). With no DuckDNS name, `make set-host` swaps in the new sslip.io address,
+   and anywhere you shared the old one, like the portfolio, needs the new one.
 
 Terraform prints `public_ip`, `app_host`, `ssh` and `kube_tunnel`. k3s installs itself on first boot,
 which takes about three minutes.
@@ -120,6 +122,7 @@ From the repo's top folder:
 
 ```bash
 make set-host                                   # writes Terraform's app_host into gitops/envs/prod/saveaahar.yaml
+# or, with a free DuckDNS name pointing at the server: make set-host HOST=yourname.duckdns.org
 git commit -am "Set live address" && git push
 ```
 

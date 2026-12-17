@@ -2,10 +2,10 @@
 # pull request that changes image.tag below; merging it releases that version as a canary.
 image:
   tag: "main"
-# The address below is filled in by `make set-host` from Terraform's app_host, for example
-# saveaahar.<IP with dashes>.sslip.io (the dashes stand for the dots in your public IP). Use your own domain later if you like.
+# The address below is set by `make set-host`. It is a free DuckDNS name, so it stays the same when the
+# server changes: update the IP at duckdns.org instead. Without HOST=, set-host uses Terraform's sslip.io name.
 config:
-  appBaseUrl: https://saveaahar.137-23-35-27.sslip.io
+  appBaseUrl: https://saveaahar.duckdns.org
 api:
   autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4 }
 secrets:
@@ -21,11 +21,11 @@ postgres:
 ingress:
   enabled: true
   className: traefik
-  host: saveaahar.137-23-35-27.sslip.io
+  host: saveaahar.duckdns.org
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
   tls:
-    - hosts: [saveaahar.137-23-35-27.sslip.io]
+    - hosts: [saveaahar.duckdns.org]
       secretName: saveaahar-tls
 traffic:
   enabled: false
