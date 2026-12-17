@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
 .PHONY: help up up-prod down status argocd argocd-password grafana grafana-password prometheus \
-        app rollout break fix assistant admin logs lint set-host server capacity why why-app
+        app rollout break fix assistant admin logs lint set-host server capacity why why-app resync
 
 NS ?= saveaahar
 API_POD = $$(kubectl -n $(NS) get pod -l app.kubernetes.io/name=saveaahar,app.kubernetes.io/component=api \
@@ -39,6 +39,13 @@ status: ## Argo CD apps, SaveAahar pods and the API rollout
 
 why: ## Argo CD's own reason for each app, to see why one is stuck
 	kubectl -n argocd get applications -o custom-columns='NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,PROBLEM:.status.conditions[*].message,LAST SYNC:.status.operationState.message'
+
+resync: ## SaveAahar only: stop a stuck sync, reload from Git and sync again
+	-kubectl -n argocd patch application saveaahar --type merge -p '{"status":{"operationState":{"phase":"Terminating"}}}'
+	sleep 15
+	kubectl -n argocd annotate application saveaahar argocd.argoproj.io/refresh=hard --overwrite
+	sleep 10
+	kubectl -n argocd patch application saveaahar --type merge -p '{"operation":{"sync":{}}}'
 
 why-app: ## SaveAahar only: each resource that didn't sync, its pods, and recent warnings
 	@kubectl -n argocd get application saveaahar -o jsonpath='{range .status.operationState.syncResult.resources[*]}{.status}{"  "}{.kind}/{.name}{"  "}{.message}{"\n"}{end}' | grep -v '^Synced' || true
