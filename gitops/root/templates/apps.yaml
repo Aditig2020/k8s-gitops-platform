@@ -30,7 +30,7 @@ spec:
     automated: { prune: true, selfHeal: true }
     syncOptions: [CreateNamespace=true]
     retry:
-      limit: 5
+      limit: 10   # keeps trying while Argo Rollouts installs on a new cluster
       backoff: { duration: 10s, factor: 2, maxDuration: 3m }
 {{- if .Values.incidentAssistant.enabled }}
 ---
