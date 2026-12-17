@@ -51,6 +51,9 @@ terraform init
 terraform apply                   # read the plan, then type yes
 ```
 
+To see whether Oracle has room before you try, run `make capacity`. It asks Oracle, without creating
+anything, and shows AVAILABLE or OUT_OF_HOST_CAPACITY for the 2-core and 1-core sizes.
+
 If it stops with **Out of host capacity**, Oracle has no free Arm server in your region right now. The network
 is already made, so only the server is left. From the repo's top folder, run `make server`: it retries every
 5 minutes until Oracle has room (leave the terminal open; it can take hours). If it still hasn't worked after
