@@ -25,21 +25,23 @@ tenancy="$(awk -v p="[$profile]" '
 ads="$(oci iam availability-domain list --profile "$profile" -c "$tenancy" | jq -r '.data[].name')"
 [[ -n "$ads" ]] || die "Oracle returned no availability domains. Check region= in $config is your home region."
 
-printf '%-28s %-16s %s\n' "Availability domain" "Size" "Status"
+printf '%-28s %-22s %-16s %s\n' "Availability domain" "Shape" "Size" "Status"
 while IFS= read -r ad; do
-  for size in "2 12" "1 6"; do
-    read -r ocpus mem <<<"$size"
-    shapes="[{\"instanceShape\":\"VM.Standard.A1.Flex\",\"instanceShapeConfig\":{\"ocpus\":$ocpus,\"memoryInGBs\":$mem}}]"
+  for row in "VM.Standard.A1.Flex 2 12" "VM.Standard.A1.Flex 1 6" "VM.Standard.E5.Flex 2 12" "VM.Standard.E4.Flex 2 12"; do
+    read -r shape ocpus mem <<<"$row"
+    shapes="[{\"instanceShape\":\"$shape\",\"instanceShapeConfig\":{\"ocpus\":$ocpus,\"memoryInGBs\":$mem}}]"
     status="$(oci compute compute-capacity-report create --profile "$profile" -c "$tenancy" \
       --availability-domain "$ad" --shape-availabilities "$shapes" \
-      | jq -r '.data["shape-availabilities"][0]["availability-status"] // "UNKNOWN"')"
-    printf '%-28s %-16s %s\n' "$ad" "${ocpus} core, ${mem} GB" "$status"
+      | jq -r '.data["shape-availabilities"][0]["availability-status"] // "UNKNOWN"')" || status="ERROR"
+    printf '%-28s %-22s %-16s %s\n' "$ad" "$shape" "${ocpus} core, ${mem} GB" "$status"
   done
 done <<<"$ads"
 
 cat <<'TXT'
 
-AVAILABLE means `make server` should work now with that size (set ocpus and memory_gb in
-infra/oracle/terraform.tfvars to match). OUT_OF_HOST_CAPACITY means Oracle has no room for it yet.
+AVAILABLE means `make server` should work now with that shape and size (set shape, ocpus and
+memory_gb in infra/oracle/terraform.tfvars to match). OUT_OF_HOST_CAPACITY means Oracle has no room yet.
+VM.Standard.A1.Flex is the Always Free server. E5 and E4 are paid and run on Free Trial credits only
+while the trial lasts (see "Use trial credits while Arm is full" in docs/go-live-oracle.md).
 Free servers must be in your home region, so other regions can't be used for them.
 TXT

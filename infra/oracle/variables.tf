@@ -47,8 +47,23 @@ variable "availability_domain_index" {
   default     = 0
 }
 
+variable "shape" {
+  description = <<-EOT
+    Server type. VM.Standard.A1.Flex is the Always Free Arm server. VM.Standard.E5.Flex and
+    VM.Standard.E4.Flex are paid AMD servers: use one only while your Free Trial credits last, because
+    Oracle deletes paid servers when the trial ends. Changing this rebuilds the server (new IP).
+  EOT
+  type        = string
+  default     = "VM.Standard.A1.Flex"
+
+  validation {
+    condition     = contains(["VM.Standard.A1.Flex", "VM.Standard.E5.Flex", "VM.Standard.E4.Flex"], var.shape)
+    error_message = "Use VM.Standard.A1.Flex (Always Free), or VM.Standard.E5.Flex or VM.Standard.E4.Flex (trial credits)."
+  }
+}
+
 variable "ocpus" {
-  description = "Arm cores. The Always Free allowance is 2 in total (since June 2026); more is billed."
+  description = "Cores. The Always Free Arm allowance is 2 in total (since June 2026); more is billed. Also capped at 2 on the paid shapes, to keep credit use small."
   type        = number
   default     = 2
 

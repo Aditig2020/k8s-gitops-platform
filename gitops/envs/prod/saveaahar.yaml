@@ -3,7 +3,7 @@
 image:
   tag: "main"
 # The address below is filled in by `make set-host` from Terraform's app_host, for example
-# saveaahar.140-238-10-20.sslip.io (your server's public IP with dashes). Use your own domain later if you like.
+# saveaahar.<IP with dashes>.sslip.io (the dashes stand for the dots in your public IP). Use your own domain later if you like.
 config:
   appBaseUrl: https://APP_HOST
 api:

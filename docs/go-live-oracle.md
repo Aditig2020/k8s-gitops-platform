@@ -61,6 +61,35 @@ a day, set `ocpus = 1` and `memory_gb = 6` in `terraform.tfvars`, which is easie
 again later with another `terraform apply`. On the smaller server, leave out the log stack in step 5 by
 running `LOGS=false make up-prod`; metrics, alerts and dashboards still work.
 
+### Use trial credits while the free Arm server is full
+
+New Oracle accounts also get a Free Trial: US$300 of credit for 30 days from the day you signed up. The
+credit can pay for a server that Always Free doesn't cover, so you can go live on a paid AMD server now
+and move to the free Arm server once Oracle has room. Know this first:
+
+- **Don't upgrade your account.** Without an upgrade nothing is billed to your card. Oracle says there is
+  no way to downgrade again.
+- **The paid server is temporary.** When the trial ends (30 days, or sooner if the credit runs out), paid
+  servers keep running through a 30-day grace period and are then deleted. Move to the free server
+  before that.
+- The console shows how much credit and how many trial days are left. Check it once after the first day.
+
+Steps:
+
+1. Run `make capacity` and pick a paid shape that shows AVAILABLE, `VM.Standard.E5.Flex` first.
+2. In `infra/oracle/terraform.tfvars` set `shape = "VM.Standard.E5.Flex"` (or `"VM.Standard.E4.Flex"`),
+   `ocpus = 2` and `memory_gb = 12`, then run `make server`.
+3. Carry on with steps 3 to 5 below. The images are built for both Arm and x86, so nothing else changes.
+
+Moving to the free server later:
+
+1. Run `make capacity` every day or two. When `VM.Standard.A1.Flex` shows AVAILABLE, set
+   `shape = "VM.Standard.A1.Flex"` in `terraform.tfvars` and run `make server`. Terraform deletes the paid
+   server and makes the free one. The app is offline until step 3 below is done.
+2. The new server has a new IP, so its address changes. Do steps 3 to 5 again: `make set-host` swaps the
+   old address for the new one, then commit, push and run `make up-prod` (with `LOGS=false` on 1 core).
+3. Anywhere you shared the old address, like the portfolio, needs the new one.
+
 Terraform prints `public_ip`, `app_host`, `ssh` and `kube_tunnel`. k3s installs itself on first boot,
 which takes about three minutes.
 

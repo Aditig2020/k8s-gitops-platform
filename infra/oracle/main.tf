@@ -12,12 +12,12 @@ data "oci_identity_availability_domains" "ads" {
   compartment_id = var.tenancy_ocid
 }
 
-# Newest Ubuntu 24.04 image built for Arm (Ampere A1).
+# Newest Ubuntu 24.04 image that runs on the chosen shape (Arm for A1, x86 for E4 and E5).
 data "oci_core_images" "ubuntu" {
   compartment_id           = local.compartment
   operating_system         = "Canonical Ubuntu"
   operating_system_version = "24.04"
-  shape                    = "VM.Standard.A1.Flex"
+  shape                    = var.shape
   sort_by                  = "TIMECREATED"
   sort_order               = "DESC"
 }
@@ -99,11 +99,17 @@ resource "oci_core_subnet" "public" {
   security_list_ids = [oci_core_security_list.public.id]
 }
 
+# Arm and x86 servers need different images, and the image is otherwise never changed (see below).
+# So a change of shape rebuilds the server instead of trying to resize it in place.
+resource "terraform_data" "shape" {
+  input = var.shape
+}
+
 resource "oci_core_instance" "k3s" {
   compartment_id      = local.compartment
   availability_domain = try(local.ad_names[var.availability_domain_index], "")
   display_name        = "${local.name}-k3s"
-  shape               = "VM.Standard.A1.Flex"
+  shape               = var.shape
 
   shape_config {
     ocpus         = var.ocpus
@@ -129,7 +135,8 @@ resource "oci_core_instance" "k3s" {
 
   # A new image or first-boot script must not quietly rebuild the server and wipe its data.
   lifecycle {
-    ignore_changes = [source_details[0].source_id, metadata["user_data"]]
+    ignore_changes       = [source_details[0].source_id, metadata["user_data"]]
+    replace_triggered_by = [terraform_data.shape]
 
     precondition {
       condition     = length(local.ad_names) > 0
@@ -141,7 +148,7 @@ resource "oci_core_instance" "k3s" {
     }
     precondition {
       condition     = length(local.image_ids) > 0
-      error_message = "Oracle returned no Ubuntu 24.04 Arm image. Check that region in terraform.tfvars is your home region."
+      error_message = "Oracle returned no Ubuntu 24.04 image for this shape. Check that region in terraform.tfvars is your home region."
     }
   }
 }
