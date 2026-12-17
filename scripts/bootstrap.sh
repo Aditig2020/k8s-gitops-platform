@@ -85,6 +85,9 @@ fi
 
 addons=false
 [[ "$ENV" == prod ]] && addons=true
+# LOGS=false leaves out Loki and Alloy (about 0.5 GB of memory), for the smaller 1-core, 6 GB server.
+logs="${LOGS:-$addons}"
+[[ "$logs" == true || "$logs" == false ]] || die "LOGS must be true or false"
 
 say "Root app (app of apps)"
 cat <<YAML | kubectl apply -f -
@@ -111,7 +114,7 @@ spec:
           imageRepository: ghcr.io/${owner_lc}/ai-incident-assistant
         sealedSecrets: { enabled: ${addons} }
         certManager: { enabled: ${addons} }
-        logs: { enabled: ${addons} }
+        logs: { enabled: ${logs} }
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
