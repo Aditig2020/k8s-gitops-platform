@@ -8,6 +8,9 @@ die() { echo "$*" >&2; exit 1; }
 command -v oci >/dev/null || die "Missing oci. See docs/setup-mac.md."
 command -v jq >/dev/null || die "Missing jq. See docs/setup-mac.md."
 
+# Hides a harmless SyntaxWarning that newer Python versions print from inside the oci CLI.
+export PYTHONWARNINGS="${PYTHONWARNINGS:-ignore::SyntaxWarning}"
+
 profile="${OCI_PROFILE:-DEFAULT}"
 config="${OCI_CONFIG_FILE:-$HOME/.oci/config}"
 [[ -f "$config" ]] || die "No $config yet. Do step 1 of docs/go-live-oracle.md first."
