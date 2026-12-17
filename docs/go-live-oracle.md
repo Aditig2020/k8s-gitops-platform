@@ -129,8 +129,18 @@ Optional, for incident alerts on Telegram: type these first in the same terminal
 your chat id. They go straight into the cluster and are never saved in Git.
 
 ```bash
-read -rs -p "Telegram bot token: " TELEGRAM_BOT_TOKEN; echo; export TELEGRAM_BOT_TOKEN
+# zsh, the Mac's default shell. The token isn't shown as you type or saved in your shell history.
+read -rs "TELEGRAM_BOT_TOKEN?Telegram bot token: "; echo; export TELEGRAM_BOT_TOKEN
 export TELEGRAM_CHAT_ID=YOUR_CHAT_ID
+```
+
+Adding Telegram after the platform is already installed: type the two lines above, then
+
+```bash
+kubectl -n incident-assistant create secret generic telegram \
+  --from-literal=bot-token="$TELEGRAM_BOT_TOKEN" --from-literal=chat-id="$TELEGRAM_CHAT_ID"
+kubectl -n incident-assistant rollout restart deployment
+unset TELEGRAM_BOT_TOKEN
 ```
 
 Then:
