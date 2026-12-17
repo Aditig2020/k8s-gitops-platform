@@ -95,14 +95,24 @@ which takes about three minutes.
 
 ## 3. Reach the cluster
 
-The Kubernetes API is not open to the internet. You reach it through SSH:
+The Kubernetes API is not open to the internet. You reach it through SSH. From the repo's top folder:
 
 ```bash
-scp ubuntu@PUBLIC_IP:.kube/config ~/.kube/saveaahar-prod
-export KUBECONFIG=~/.kube/saveaahar-prod
-ssh -N -L 6443:127.0.0.1:6443 ubuntu@PUBLIC_IP     # leave this running in its own terminal
-kubectl get nodes                                  # in another terminal: one node, Ready
+IP="$(terraform -chdir=infra/oracle output -raw public_ip)"
+mkdir -p ~/.kube
+scp ubuntu@"$IP":.kube/config ~/.kube/saveaahar-prod   # works about 3 minutes after the server starts
+ssh -N -L 6443:127.0.0.1:6443 ubuntu@"$IP"              # leave this running in its own terminal
 ```
+
+Then, in a second terminal (also in the repo's top folder):
+
+```bash
+export KUBECONFIG=~/.kube/saveaahar-prod
+kubectl get nodes                                  # one node, Ready
+```
+
+`export` only lasts for the terminal you type it in. If kubectl says "localhost:8080 was refused", that
+terminal doesn't have it yet: run the `export` line there again. Steps 4 and 5 use the same terminal.
 
 ## 4. Give the app its address
 
