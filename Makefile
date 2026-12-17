@@ -80,10 +80,12 @@ rollout: ## Watch the API canary step by step (needs the kubectl argo rollouts p
 # Argo Rollouts rolls back by itself; the SLO alert fires and the assistant explains why.
 # This patches the Argo CD app directly so the demo needs no commit. In prod, change
 # config.faults in gitops/envs/prod/saveaahar.yaml through a pull request instead.
+# It also turns on the sample traffic (off in prod), because with no requests there are no errors to alert on.
 break: ## Release a faulty version (RATE=0.6) and watch it roll back
 	kubectl -n argocd patch application saveaahar --type json -p \
-	  '[{"op":"add","path":"/spec/sources/0/helm/parameters","value":[{"name":"config.faults.errorRate","value":"$(or $(RATE),0.6)","forceString":true}]}]'
-	@echo "Faulty release started. Watch it with: make rollout"
+	  '[{"op":"add","path":"/spec/sources/0/helm/parameters","value":[{"name":"config.faults.errorRate","value":"$(or $(RATE),0.6)","forceString":true},{"name":"traffic.enabled","value":"true","forceString":true}]}]'
+	@echo "Faulty release started, with sample traffic so the errors show up. Watch it with: make rollout"
+	@echo "The alert reaches Telegram a few minutes later. Run make fix when you're done."
 
 fix: ## Remove the demo fault again
 	kubectl -n argocd patch application saveaahar --type json -p \
