@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
 .PHONY: help up up-prod down status argocd argocd-password grafana grafana-password prometheus \
-        app rollout break fix assistant admin logs lint set-host server capacity
+        app rollout break fix assistant admin logs lint set-host server capacity why
 
 NS ?= saveaahar
 API_POD = $$(kubectl -n $(NS) get pod -l app.kubernetes.io/name=saveaahar,app.kubernetes.io/component=api \
@@ -35,7 +35,10 @@ down: ## Laptop: delete the local cluster
 status: ## Argo CD apps, SaveAahar pods and the API rollout
 	kubectl -n argocd get applications
 	kubectl -n $(NS) get pods
-	kubectl -n $(NS) get rollout saveaahar-api
+	@kubectl -n $(NS) get rollout saveaahar-api 2>/dev/null || echo "(The API rollout shows up once Argo Rollouts and SaveAahar have synced.)"
+
+why: ## Argo CD's own reason for each app, to see why one is stuck
+	kubectl -n argocd get applications -o custom-columns='NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,PROBLEM:.status.conditions[*].message,LAST SYNC:.status.operationState.message'
 
 argocd: ## Argo CD UI on http://localhost:8080 (user admin)
 	kubectl -n argocd port-forward svc/argocd-server 8080:80
