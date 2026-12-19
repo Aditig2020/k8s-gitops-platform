@@ -4,3 +4,10 @@ ollama:
   # Empty means no model on the server: the assistant explains alerts with its built-in rules.
   # Point this at an Ollama service if you add one later.
   url: ""
+# Public, read-only incidents page (the page and /api/incidents only; alerts still come in
+# only from inside the cluster). saveaahar-incidents is a free DuckDNS name on the same server IP.
+ingress:
+  enabled: true
+  host: saveaahar-incidents.duckdns.org
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
