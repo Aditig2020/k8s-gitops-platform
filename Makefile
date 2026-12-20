@@ -110,6 +110,7 @@ admin: ## Create your SaveAahar admin account: make admin EMAIL=you@example.com 
 # or process lists. Other keys already in the secret (Telegram, web push) are kept.
 mail: ## Turn on email codes: make mail LOGIN=your-login@smtp-brevo.com FROM=you@example.com (asks for the SMTP key)
 	@test -n "$(LOGIN)" && test -n "$(FROM)" || { echo 'Usage: make mail LOGIN=your-login@smtp-brevo.com FROM=you@example.com'; exit 1; }
+	@kubectl get --raw /readyz --request-timeout=5s >/dev/null 2>&1 || { echo "Can't reach the server. In another terminal, open the tunnel and leave it running:"; echo "  ssh -N -L 6443:127.0.0.1:6443 ubuntu@<server IP>"; exit 1; }
 	@read -rs -p "SMTP key (hidden as you type): " key; echo; \
 	  test -n "$$key" || { echo "No key typed, nothing changed."; exit 1; }; \
 	  kubectl -n $(NS) get secret saveaahar-notify >/dev/null 2>&1 || kubectl -n $(NS) create secret generic saveaahar-notify >/dev/null; \
