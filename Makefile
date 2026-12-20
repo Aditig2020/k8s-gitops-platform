@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
 .PHONY: help up up-prod down status argocd argocd-password grafana grafana-password prometheus \
-        app rollout break fix assistant admin logs lint set-host server capacity why why-app resync
+        app rollout break fix assistant admin mail logs lint set-host server capacity why why-app resync
 
 NS ?= saveaahar
 API_POD = $$(kubectl -n $(NS) get pod -l app.kubernetes.io/name=saveaahar,app.kubernetes.io/component=api \
@@ -104,6 +104,21 @@ admin: ## Create your SaveAahar admin account: make admin EMAIL=you@example.com 
 	  printf '%s\n' "$$pw" | kubectl -n $(NS) exec -i $(API_POD) -- sh -c \
 	  'IFS= read -r ADMIN_PASSWORD; export ADMIN_PASSWORD; exec node dist/cli/create-admin.js --email "$$1" --name "$$2"' \
 	  sh "$(EMAIL)" "$(or $(NAME),SaveAahar Admin)"
+
+# Mail settings for SaveAahar's sign-up and password-reset codes (any SMTP service; Brevo by default).
+# The SMTP key is typed at a hidden prompt and sent over stdin, so it never shows up in shell history
+# or process lists. Other keys already in the secret (Telegram, web push) are kept.
+mail: ## Turn on email codes: make mail LOGIN=your-login@smtp-brevo.com FROM=you@example.com (asks for the SMTP key)
+	@test -n "$(LOGIN)" && test -n "$(FROM)" || { echo 'Usage: make mail LOGIN=your-login@smtp-brevo.com FROM=you@example.com'; exit 1; }
+	@read -rs -p "SMTP key (hidden as you type): " key; echo; \
+	  test -n "$$key" || { echo "No key typed, nothing changed."; exit 1; }; \
+	  kubectl -n $(NS) get secret saveaahar-notify >/dev/null 2>&1 || kubectl -n $(NS) create secret generic saveaahar-notify >/dev/null; \
+	  printf '%s' "$$key" | python3 -c 'import json, sys; h, p, u, f = sys.argv[1:]; print(json.dumps({"stringData": {"smtp-host": h, "smtp-port": p, "smtp-user": u, "smtp-from": "SaveAahar <" + f + ">", "smtp-password": sys.stdin.read().strip()}}))' \
+	    "$(or $(SMTP_HOST),smtp-relay.brevo.com)" "$(or $(SMTP_PORT),587)" "$(LOGIN)" "$(FROM)" \
+	  | kubectl -n $(NS) patch secret saveaahar-notify --type merge --patch-file /dev/stdin >/dev/null && echo "Mail settings saved."
+	kubectl argo rollouts restart saveaahar-api -n $(NS)
+	@echo "The API pods restart one by one and pick up the settings (watch with: make rollout)."
+	@echo "Then join SaveAahar with a test account: a 6-digit code should arrive by email."
 
 lint: ## Check YAML, the shell script, the root chart and the Terraform files
 	yamllint -c .yamllint.yaml .
