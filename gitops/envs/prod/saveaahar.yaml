@@ -1,7 +1,7 @@
 # SaveAahar live on k3s (Oracle Cloud Always Free). The saveaahar release workflow opens a
 # pull request that changes image.tag below; merging it releases that version as a canary.
 image:
-  tag: "main"
+  tag: "sha-120378d"
 # The address below is set by `make set-host`. It is a free DuckDNS name, so it stays the same when the
 # server changes: update the IP at duckdns.org instead. Without HOST=, set-host uses Terraform's sslip.io name.
 config:
